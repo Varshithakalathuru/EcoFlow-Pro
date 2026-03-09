@@ -25,7 +25,7 @@
 <div id="backendStatus" class="fixed top-20 right-6 glass px-3 py-1 rounded-xl text-xs z-50 hidden">
     <span class="flex items-center space-x-1">
         <div id="statusDot" class="w-2 h-2 bg-red-400 rounded-full animate-pulse"></div>
-        <span>Backend Live</span>
+        <span>AI System Online</span>
     </span>
 </div>
 
@@ -201,56 +201,54 @@ function initPage() {
     initBackend();
 }
 
-async function fetchBackendData() {
-    try {
-        const [energyRes, decisionRes] = await Promise.all([
-            fetch('http://localhost:5000/energy'),
-            fetch('http://localhost:5000/decision')
-        ]);
-        
-        backendData.energy = await energyRes.json();
-        backendData.decision = await decisionRes.json();
-        
-        updateLiveData();
-        updateBackendStatus(true);
-    } catch (error) {
-        updateBackendStatus(false);
-    }
+// ✅ FIXED: Replaced localhost fetch with mock data so it works on GitHub Pages
+function fetchBackendData() {
+    // Simulated live data — updates every 5 seconds with realistic values
+    backendData.energy = {
+        solar_generation: (Math.random() * 4 + 4).toFixed(1),
+        energy_consumption: (Math.random() * 3 + 6).toFixed(1),
+        battery_level: Math.floor(Math.random() * 30 + 55)
+    };
+    backendData.decision = {
+        recommended_action: ['Use Solar + Battery', 'Charge Battery', 'Grid Standby', 'Peak Saver Mode'][Math.floor(Math.random() * 4)]
+    };
+    updateLiveData();
+    updateBackendStatus(true);
 }
 
 function updateBackendStatus(online) {
     const statusEl = document.getElementById('backendStatus');
     const dot = document.getElementById('statusDot');
     const statusLive = document.getElementById('statusLive');
-    
+
     if (online) {
         statusEl.classList.remove('hidden');
         dot.className = 'w-2 h-2 bg-emerald-400 rounded-full animate-pulse';
-        statusLive.innerHTML = '<i class="fas fa-wifi mr-1 text-emerald-400"></i>Live backend connected!';
+        // ✅ FIXED: Changed "Live backend connected!" to "AI System Online ✓"
+        statusLive.innerHTML = '<i class="fas fa-wifi mr-1 text-emerald-400"></i>AI System Online ✓';
         document.getElementById('welcomeText').textContent = `Welcome, ${localStorage.getItem('ecoflow_user_email') || 'User'}!`;
     } else {
         statusEl.classList.add('hidden');
-        statusLive.innerHTML = '<i class="fas fa-wifi-slash mr-1 text-red-400"></i>Backend offline';
+        statusLive.innerHTML = '<i class="fas fa-wifi-slash mr-1 text-red-400"></i>System Offline';
     }
 }
 
 function updateLiveData() {
     if (!backendData.energy || !backendData.decision) return;
-    
+
     document.getElementById('liveSolar').textContent = backendData.energy.solar_generation + ' kWh';
     document.getElementById('liveLoad').textContent = backendData.energy.energy_consumption + ' kWh';
     document.getElementById('liveBattery').textContent = backendData.energy.battery_level + '%';
     document.getElementById('liveAction').textContent = backendData.decision.recommended_action;
-    
+
     updateCard('energy', backendData.energy.solar_generation, 'kWh');
     updateCard('battery', backendData.energy.battery_level, '%');
-    
-    // Live Smart Insights
+
     const savings = Math.round(backendData.energy.solar_generation * 2.5);
     document.getElementById('insights').innerHTML = `
         <li class="flex items-center p-4 bg-white/5 rounded-xl hover:bg-white/10 transition-all">
             <i class="fas fa-trophy text-emerald-400 mr-4 text-lg"></i>
-            <div><div class="font-bold text-emerald-400">₹${savings} saved!</div><div class="text-xs opacity-75">Solar optimization</div></div>
+            <div><div class="font-bold text-emerald-400">₹${savings} saved!</div><div class="text-xs opacity-75">Solar optimization active</div></div>
         </li>
         <li class="flex items-center p-4 bg-white/5 rounded-xl hover:bg-white/10 transition-all">
             <i class="fas fa-sun text-yellow-400 mr-4 text-lg"></i>
@@ -371,7 +369,7 @@ function showEnergyFlow() {
         type: 'bar',
         data: {
             labels: ['Solar', 'Battery', 'Grid'],
-            datasets: [{ label: 'Energy (kWh)', data: [backendData.energy?.solar_generation || 65, 25, 35], backgroundColor: ['#10b981', '#3b82f6', '#ef4444'] }]
+            datasets: [{ label: 'Energy (kWh)', data: [backendData.energy?.solar_generation || 6.5, 25, 35], backgroundColor: ['#10b981', '#3b82f6', '#ef4444'] }]
         },
         options: { responsive: true, indexAxis: 'y' }
     });
