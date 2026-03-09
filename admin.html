@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ EcoFlow Pro - Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass { backdrop-filter: blur(20px); background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
+        .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%); }
+    </style>
+</head>
+<body class="min-h-screen gradient-bg text-white p-8 max-w-6xl mx-auto">
+
+<script>
+    if (!localStorage.getItem('ecoflow_admin_logged_in')) {
+        window.location.href = 'index.html';
+    }
+</script>
+
+<!-- Header -->
+<div class="glass p-8 rounded-3xl mb-12">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-5xl font-bold bg-gradient-to-r from-orange-400 to-red-500 bg-clip-text text-transparent mb-2">
+                Admin Dashboard
+            </h1>
+            <p class="text-xl opacity-80">Backend Analytics & User Management</p>
+        </div>
+        <div class="text-right">
+            <div class="text-4xl font-bold text-emerald-400 mb-1" id="totalUsers">0</div>
+            <div class="text-lg opacity-70">Active Users</div>
+        </div>
+    </div>
+    <button onclick="logout()" class="hero-gradient mt-6 px-8 py-3 rounded-2xl font-bold hover:scale-105 transition-all inline-flex items-center space-x-2">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Logout</span>
+    </button>
+</div>
+
+<!-- Backend Status & Energy Stats -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+    <div class="glass rounded-3xl p-8">
+        <h2 class="text-2xl font-bold mb-6 flex items-center">
+            <i class="fas fa-server mr-3 text-blue-400"></i>Backend Status
+        </h2>
+        <div id="backendInfo" class="space-y-4">
+            <div class="flex justify-between py-3 border-b border-white/10">
+                <span>API Status</span>
+                <span class="font-bold text-emerald-400" id="apiStatus">Checking...</span>
+            </div>
+            <div class="flex justify-between py-3 border-b border-white/10">
+                <span>Requests/min</span>
+                <span id="requestCount">-</span>
+            </div>
+        </div>
+    </div>
+    <div class="glass rounded-3xl p-8">
+        <h2 class="text-2xl font-bold mb-6 flex items-center">
+            <i class="fas fa-chart-bar mr-3 text-purple-400"></i>System Metrics
+        </h2>
+        <canvas id="adminChart" width="400" height="200"></canvas>
+    </div>
+</div>
+
+<!-- Users Table (LocalStorage + Backend Ready) -->
+<div class="glass rounded-3xl p-8 shadow-2xl">
+    <h2 class="text-4xl font-bold mb-8 flex items-center">
+        <i class="fas fa-users mr-4 text-emerald-400"></i>
+        Registered Users
+    </h2>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left">
+            <thead class="bg-white/5 backdrop-blur-sm rounded-2xl overflow-hidden">
+            <tr>
+                <th class="py-6 px-8 font-bold rounded-tl-2xl">#</th>
+                <th class="py-6 px-8 font-bold">Name</th>
+                <th class="py-6 px-8 font-bold">Email</th>
+                <th class="py-6 px-8 font-bold">Last Login</th>
+                <th class="py-6 px-8 font-bold rounded-tr-2xl">Status</th>
+            </tr>
+            </thead>
+            <tbody id="usersTable">
+                <tr><td colspan="5" class="py-20 text-center opacity-50"><i class="fas fa-users text-6xl mb-6"></i>No users yet</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    function logout() {
+        localStorage.removeItem('ecoflow_admin_logged_in');
+        window.location.href = 'index.html';
+    }
+
+    async function loadAdminData() {
+        // Check backend
+        try {
+            const res = await fetch('http://localhost:5000/energy');
+            document.getElementById('apiStatus').textContent = '🟢 Live';
+        } catch {
+            document.getElementById('apiStatus').textContent = '🔴 Offline';
+        }
+
+        // Load users from localStorage
+        const users = JSON.parse(localStorage.getItem('ecoflow_users') || '[]');
+        document.getElementById('totalUsers').textContent = users.length;
+        
+        const tableBody = document.getElementById('usersTable');
+        if (users.length === 0) return;
+
+        tableBody.innerHTML = users.map((user, i) => `
+            <tr class="hover:bg-white/10 transition-all">
+                <td class="py-6 px-8 font-bold text-emerald-400">${i+1}</td>
+                <td class="py-6 px-8 font-bold">${user.name}</td>
+                <td class="py-6 px-8 font-mono bg-black/20 px-4 py-2 rounded-xl">${user.email}</td>
+                <td class="py-6 px-8 opacity-80">${new Date(user.date).toLocaleDateString()}</td>
+                <td class="py-6 px-8">
+                    <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-sm font-bold">Active</span>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    window.addEventListener('load', loadAdminData);
+</script>
+</body>
+</html>
